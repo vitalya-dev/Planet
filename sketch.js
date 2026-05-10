@@ -1,8 +1,8 @@
-/// <reference types="p5/global" />
-
 let tex;
 let starShader;
 let planetModel;
+let ringTexture; // Новая текстура для колец
+let ringModel;   // Новая модель для геометрии колец
 
 const vertCode = `
 precision highp float;
@@ -87,6 +87,9 @@ function setup() {
   planetModel = buildGeometry(function() {
     sphere(200);
   });
+
+  // Генерируем текстуру для колец
+  ringTexture = generateRingTexture(); 
 }
 
 function draw() {
@@ -183,6 +186,73 @@ function generateTexture() {
       pg.pixels[pixelIndex + 1] = green(c);
       pg.pixels[pixelIndex + 2] = blue(c);
       pg.pixels[pixelIndex + 3] = 255; 
+    }
+  }
+  
+  pg.updatePixels(); 
+  return pg; 
+}
+
+// Новая функция для генерации текстуры колец
+function generateRingTexture() {
+  // Длинная узкая текстура для маппинга по кругу
+  let pg = createGraphics(1024, 128); 
+  pg.pixelDensity(1);
+  pg.loadPixels();
+  
+  let colorPalette = [
+    color(228, 61, 64),   // Красный
+    color(244, 137, 73),  // Оранжевый
+    color(247, 218, 140), // Желтоватый
+    color(58, 143, 143)   // Бирюзовый
+  ];
+
+  for (let x = 0; x < pg.width; x++) {
+    for (let y = 0; y < pg.height; y++) {
+      // Преобразуем y (радиус) в V-координату
+      let v = y / pg.height;
+      
+      let c;
+      let alpha = 0; // Изначально прозрачный
+
+      // Определяем полосы цвета с прозрачностью между ними (похоже на Юпитер)
+      if (v > 0.0 && v < 0.2) {
+        // Промежуток (альфа 0)
+      } else if (v > 0.2 && v < 0.25) {
+        c = colorPalette[3]; // Бирюзовый
+        alpha = random(50, 150); // Частично прозрачный + пыль
+      } else if (v > 0.25 && v < 0.35) {
+        // Промежуток
+      } else if (v > 0.35 && v < 0.45) {
+        c = colorPalette[0]; // Красный
+        alpha = random(100, 200); // Плотный + пыль
+      } else if (v > 0.45 && v < 0.55) {
+        // Промежуток
+      } else if (v > 0.55 && v < 0.65) {
+        c = colorPalette[1]; // Оранжевый
+        alpha = random(80, 180); // Пыль
+      } else if (v > 0.65 && v < 0.75) {
+        // Промежуток
+      } else if (v > 0.75 && v < 0.85) {
+        c = colorPalette[2]; // Желтоватый
+        alpha = random(120, 220); // Плотный + пыль
+      } else if (v > 0.85 && v < 1.0) {
+        // Промежуток
+      }
+
+      // Добавляем случайную пыль (иногда пиксель полностью прозрачный)
+      if (alpha > 0 && random(100) < 5) {
+        alpha = 0; 
+      }
+
+      // Если есть цвет, красим пиксель
+      if (c) {
+        let pixelIndex = (x + y * pg.width) * 4;
+        pg.pixels[pixelIndex] = red(c);
+        pg.pixels[pixelIndex + 1] = green(c);
+        pg.pixels[pixelIndex + 2] = blue(c);
+        pg.pixels[pixelIndex + 3] = alpha; 
+      }
     }
   }
   
