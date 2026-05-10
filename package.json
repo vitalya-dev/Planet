@@ -1,0 +1,24 @@
+{
+  "name": "planet",
+  "version": "1.0.0",
+  "description": "",
+  "main": "sketch.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/vitalya-dev/Planet.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "bugs": {
+    "url": "https://github.com/vitalya-dev/Planet/issues"
+  },
+  "homepage": "https://github.com/vitalya-dev/Planet#readme",
+  "devDependencies": {
+    "@types/p5": "^1.7.7"
+  }
+}
