@@ -1,3 +1,5 @@
+/// <reference types="p5/global" />
+
 let tex;
 let starShader;
 let planetModel;
@@ -50,8 +52,11 @@ void main() {
   // Рисуем звезды
   if (r > 0.98) { 
     float dist = length(fpos - vec2(0.5));
-    if (dist < 0.3) { 
-      float twinkle = sin(u_time * 2.0 + r * 1111111.0) * 0.5 + 0.5;
+    if (dist < 0.3) {
+      float phase = random(ipos * 17.23) * 6.2831;
+      float speed = 1.0 + random(ipos * 93.71) * 2.0;
+
+      float twinkle = sin(u_time * speed + phase) * 0.5 + 0.5; 
       
       // Два уровня света: широкое мягкое свечение и резкое яркое ядро
       float glow = smoothstep(0.3, 0.0, dist);
