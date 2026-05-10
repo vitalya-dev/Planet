@@ -37,48 +37,62 @@ function draw() {
 }
 
 function generateTexture() {
-  // Создаем виртуальный холст размером 800x800 пикселей
-  let pg = createGraphics(800, 800);
+  // Для сфер лучше всего использовать текстуры с пропорциями 2:1
+  let pg = createGraphics(800, 400);
   pg.pixelDensity(1);
-  pg.loadPixels(); // Готовимся работать с отдельными пикселями
+  pg.loadPixels();
   
-  // Палитра цветов, взятая с твоего изображения
   let colorPalette = [
     color(228, 61, 64),   // Красный
     color(244, 137, 73),  // Оранжевый
-    color(247, 218, 140), // Желтоватый (кремовый)
+    color(247, 218, 140), // Желтоватый
     color(58, 143, 143)   // Бирюзовый
   ];
 
-  // Проходимся по каждому пикселю нашего виртуального холста
   for (let x = 0; x < pg.width; x++) {
     for (let y = 0; y < pg.height; y++) {
-      // Задаем центр "мишени", смещенный в верхнюю левую часть
-      let dx = x - pg.width * 0.3;
-      let dy = y - pg.height * 0.3;
-      let distance = sqrt(dx * dx + dy * dy);
+      // Преобразуем координаты X и Y в углы (от 0 до 1)
+      let u = x / pg.width;
+      let v = y / pg.height;
       
-      // Генерируем шум для плавного искажения линий
-      let noiseVal = noise(x * 0.004, y * 0.004);
+      // Вычисляем углы для сферы (долгота и широта)
+      let theta = u * TWO_PI; 
+      let phi = v * PI;       
+
+      // Переводим углы в 3D координаты на поверхности сферы
+      let nx = sin(phi) * cos(theta);
+      let ny = sin(phi) * sin(theta);
+      let nz = cos(phi);
+
+      // Точка, откуда будут расходиться кольца (наш "центр" завихрений)
+      let cx = 0.5;
+      let cy = -0.5;
+      let cz = 0.7;
+
+      // Вычисляем расстояние в 3D-пространстве
+      let distance = sqrt((nx - cx) * (nx - cx) + (ny - cy) * (ny - cy) + (nz - cz) * (nz - cz));
       
-      // Формируем волны на основе расстояния и шума
-      let rings = sin(distance * 0.015 + noiseVal * 4);
+      // Генерируем 3D-шум Перлина (добавляем 10, чтобы избежать симметрии координат)
+      let noiseVal = noise(nx * 1.5 + 10, ny * 1.5 + 10, nz * 1.5 + 10);
       
-      // Преобразуем волну (которая идет от -1 до 1) в индекс массива цветов (от 0 до 3)
+      // Формируем волны
+      let rings = sin(distance * 6 + noiseVal * 4);
+      
+      // Переводим значение волны в индекс цвета
       let index = map(rings, -1, 1, 0, colorPalette.length);
       index = constrain(floor(index), 0, colorPalette.length - 1);
       
-      let c = colorPalette[index]; // Выбираем цвет
+      let c = colorPalette[index]; 
       
-      // Вычисляем позицию текущего пикселя и красим его
+      // Красим пиксель
       let pixelIndex = (x + y * pg.width) * 4;
       pg.pixels[pixelIndex] = red(c);
       pg.pixels[pixelIndex + 1] = green(c);
       pg.pixels[pixelIndex + 2] = blue(c);
-      pg.pixels[pixelIndex + 3] = 255; // Делаем цвет полностью непрозрачным
+      pg.pixels[pixelIndex + 3] = 255; 
     }
   }
   
-  pg.updatePixels(); // Применяем изменения
-  return pg; // Возвращаем готовую картинку
+  pg.updatePixels(); 
+  return pg; 
 }
