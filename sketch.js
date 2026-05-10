@@ -51,7 +51,7 @@ void main() {
   if (r > 0.98) { 
     float dist = length(fpos - vec2(0.5));
     if (dist < 0.3) { 
-      float twinkle = sin(u_time * 2.0 + r * 10000.0) * 0.5 + 0.5;
+      float twinkle = sin(u_time * 2.0 + r * 1111111.0) * 0.5 + 0.5;
       
       // Два уровня света: широкое мягкое свечение и резкое яркое ядро
       float glow = smoothstep(0.3, 0.0, dist);
@@ -141,6 +141,11 @@ function draw() {
   
   resetShader(); 
   
+  // --- ОТДАЛЯЕМ КАМЕРУ ---
+  // Сдвигаем всю сцену (планету, обводку и кольца) назад по оси Z.
+  // Меняй значение -300, чтобы отдалить или приблизить планету.
+  translate(0, 0, -600);
+  
   // --- Рисуем обводку ---
   push();
   translate(0, 0, -5); 
@@ -169,15 +174,15 @@ function draw() {
   rotateY(frameCount * 0.005); 
   // 2. Наклоняем плоскость колец
   rotateX(radians(70)); 
-  // 3. Вращаем сами кольца вокруг своей оси (нормали), чтобы пыль летела!
-  // Сделал скорость чуть быстрее вращения самой планеты (0.015)
-  rotateY(frameCount * 0.002); 
+  // 3. Вращаем сами кольца вокруг своей оси
+  rotateY(frameCount * 0.001); 
   
   noStroke();
   texture(ringTexture); 
   model(ringModel); 
   pop();
 }
+
 function generateTexture() {
   // Для сфер лучше всего использовать текстуры с пропорциями 2:1
   let pg = createGraphics(800, 400);
