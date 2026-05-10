@@ -1,46 +1,85 @@
 /// <reference types="p5/global" />
 
 let tex;
-let stars = [];
+let starShader;
+
+const vertCode = `
+precision highp float;
+attribute vec3 aPosition;
+attribute vec2 aTexCoord;
+uniform mat4 uModelViewMatrix;
+uniform mat4 uProjectionMatrix;
+varying vec2 vTexCoord;
+
+void main() {
+  vTexCoord = aTexCoord;
+  gl_Position = uProjectionMatrix * uModelViewMatrix * vec4(aPosition, 1.0);
+}
+`;
+
+const fragCode = `
+precision highp float;
+varying vec2 vTexCoord;
+uniform float u_time;
+
+void main() {
+  vec2 st = vTexCoord;
+  st.x += u_time * 0.01; 
+  vec2 grid = st * 150.0; 
+  vec2 ipos = floor(grid);
+  vec2 fpos = fract(grid);
+  
+  // Вычисляем случайное число прямо здесь для 100% совместимости
+  float r = fract(sin(dot(ipos, vec2(12.9898, 78.233))) * 43758.5453);
+  
+  vec3 color = vec3(0.06, 0.07, 0.1); 
+  if (r > 0.95) { 
+    float dist = length(fpos - vec2(0.5));
+    if (dist < 0.2) {
+      float twinkle = sin(u_time * 3.0 + r * 100.0) * 0.5 + 0.5;
+      color = vec3(0.7 + 0.3 * twinkle); 
+    }
+  }
+  gl_FragColor = vec4(color, 1.0);
+}
+`;
 
 function setup() {
   createCanvas(windowWidth, windowHeight, WEBGL);
   noStroke(); 
   tex = generateTexture(); 
   
-  // Генерируем 800 случайных звезд для фона
-  for (let i = 0; i < 800; i++) {
-    stars.push({
-      x: random(-2000, 2000), // Широкий разброс по X
-      y: random(-2000, 2000), // Широкий разброс по Y
-      z: random(-3000, -600)  // Размещаем их далеко позади нашей планеты
-    });
-  }
+  // Создаем и компилируем наш шейдер
+  starShader = createShader(vertCode, fragCode);
 }
 
 function draw() {
-  // Делаем фон более темным, похожим на глубокий космос
   background(15, 18, 25); 
   
-  // --- Рисуем звезды ---
-  push(); // Изолируем настройки, чтобы они не повлияли на планету
-  stroke(255, 255, 255, 200); // Белый цвет с легкой прозрачностью
-  strokeWeight(3); // Делаем точки немного крупнее, чтобы их было видно
-  for (let i = 0; i < stars.length; i++) {
-    // Рисуем каждую звезду по её 3D-координатам
-    point(stars[i].x, stars[i].y, stars[i].z);
-  }
-  pop(); // Возвращаем настройки
+  // --- СБРОС МАТЕРИАЛОВ (Моем кисточку) ---
+  // Явно отключаем текстуру, оставшуюся с предыдущего кадра
+  fill(255); 
   
-  // --- Рисуем обводку (она стоит на месте) ---
+  // --- Рисуем фон космоса с шейдером ---
+  push();
+  translate(0, 0, -1000);
+  shader(starShader); 
+  starShader.setUniform('u_time', millis() / 1000.0);
+  plane(4000, 4000); 
+  pop();
+  
+  // Обязательно выключаем шейдер, чтобы он не сломал планету
+  resetShader(); 
+  
+  // --- Рисуем обводку ---
   push();
   translate(0, 0, -5); 
-  fill(35, 40, 38); 
-  noStroke(); // Отключаем контур, так как мы включали его для звезд
+  fill(35, 40, 38); // Здесь кисточка макается в темно-серый цвет
+  noStroke(); 
   circle(0, 0, 430); 
   pop(); 
   
-  // --- Освещение (матовое) ---
+  // --- Освещение ---
   ambientLight(180, 180, 180); 
   directionalLight(255, 255, 255, 1, 0.5, -1); 
   
@@ -48,11 +87,9 @@ function draw() {
   rotateY(frameCount * 0.005); 
   rotateX(frameCount * 0.002);
   
-  // Оборачиваем сферу бесшовной текстурой
+  // --- Накладываем текстуру ТОЛЬКО на сферу ---
   noStroke();
-  texture(tex);
-  
-  // Рисуем саму сферу
+  texture(tex); // Снова берем текстуру только перед самой сферой
   sphere(200);
 }
 
