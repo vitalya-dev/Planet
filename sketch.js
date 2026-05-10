@@ -292,7 +292,7 @@ function generateRingTexture() {
       }
 
       // Добавляем случайную пыль (иногда пиксель полностью прозрачный)
-      if (alpha > 0 && random(100) < 5) {
+      if (alpha > 0 && random(100) < 90) {
         alpha = 0; 
       }
 
