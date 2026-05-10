@@ -90,6 +90,39 @@ function setup() {
 
   // Генерируем текстуру для колец
   ringTexture = generateRingTexture(); 
+  
+  // Явно создаем геометрию колец в виде плоского диска с отверстием
+  ringModel = buildGeometry(function() {
+    let detail = 80; // Количество сегментов (плавность круга)
+    let innerRadius = 240; // Отступ от самой планеты (сфера у нас 200)
+    let outerRadius = 400; // Внешняя граница колец
+    
+    noStroke();
+    texture(ringTexture); // Накладываем сгенерированную текстуру полос
+    
+    // Начинаем рисовать ленту из четырехугольников
+    beginShape(QUAD_STRIP);
+    for (let i = 0; i <= detail; i++) {
+      // Вычисляем угол для текущего сегмента
+      let angle = map(i, 0, detail, 0, TWO_PI);
+      
+      // Координаты X и Z для внутренней и внешней точки
+      let xInner = cos(angle) * innerRadius;
+      let zInner = sin(angle) * innerRadius;
+      let xOuter = cos(angle) * outerRadius;
+      let zOuter = sin(angle) * outerRadius;
+      
+      // Текстурная координата U (от 0 до ширины картинки)
+      let u = map(i, 0, detail, 0, ringTexture.width); 
+      
+      // Добавляем внутреннюю точку (Y = 0, так как диск плоский; V = 0)
+      vertex(xInner, 0, zInner, u, 0);
+      
+      // Добавляем внешнюю точку (V = высота картинки)
+      vertex(xOuter, 0, zOuter, u, ringTexture.height);
+    }
+    endShape();
+  });
 }
 
 function draw() {
@@ -108,7 +141,7 @@ function draw() {
   
   resetShader(); 
   
-  // --- Рисуем обводку ---
+  // --- Рисуем обводку планеты ---
   push();
   translate(0, 0, -5); 
   fill(35, 40, 38); 
@@ -120,16 +153,28 @@ function draw() {
   ambientLight(180, 180, 180); 
   directionalLight(255, 255, 255, 1, 0.5, -1); 
   
-  // --- Вращение сферы ---
+  // --- Отрисовка планеты ---
+  push();
+  // Вращение самой планеты
   rotateY(frameCount * 0.005); 
   rotateX(frameCount * 0.002);
   
-  // --- Накладываем текстуру и рисуем готовую модель ---
   noStroke();
   texture(tex); 
-  
-  // Используем заранее созданную модель вместо генерации новой сферы
   model(planetModel); 
+  pop();
+
+  // --- Отрисовка колец ---
+  push();
+  // Синхронизируем вращение колец по оси Y с планетой
+  rotateY(frameCount * 0.005); 
+  // Наклоняем кольца на 70 градусов, чтобы они выглядели как красивый диск
+  rotateX(radians(70)); 
+  
+  noStroke();
+  texture(ringTexture); // Напоминаем видеокарте про текстуру колец
+  model(ringModel); 
+  pop();
 }
 
 function generateTexture() {
