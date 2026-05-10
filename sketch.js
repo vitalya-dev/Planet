@@ -31,17 +31,16 @@ float random(vec2 st) {
 void main() {
   vec2 st = vTexCoord;
   // Делаем полет чуть быстрее
-  st.x += u_time * 0.015; 
+  st.x += u_time * 0.0015; 
   
   // Создаем переливающиеся цветовые волны (эффект туманности)
   float wave1 = sin(st.x * 10.0 + u_time) * 0.5 + 0.5;
   float wave2 = sin(st.y * 8.0 - u_time * 0.8) * 0.5 + 0.5;
   float wave3 = sin((st.x + st.y) * 5.0 + u_time * 1.2) * 0.5 + 0.5;
   
-  // Яркие цвета: смесь темно-синего с пурпурным, бирюзовым и розовым
   vec3 color = vec3(0.1 + wave1 * 0.3, 0.1 + wave2 * 0.4, 0.3 + wave3 * 0.4);
   
-  // Сетка для звезд (сделали чуть крупнее)
+  // Сетка для звезд 
   vec2 grid = st * 120.0; 
   vec2 ipos = floor(grid);
   vec2 fpos = fract(grid);
@@ -49,19 +48,28 @@ void main() {
   float r = random(ipos);
   
   // Рисуем звезды
-  if (r > 0.98) { // Звезд стало немного больше
+  if (r > 0.98) { 
     float dist = length(fpos - vec2(0.5));
-    if (dist < 0.3) { // Увеличили радиус звезд
-      float twinkle = sin(u_time * 3.0 + r * 100.0) * 0.5 + 0.5;
+    if (dist < 0.3) { 
+      float twinkle = sin(u_time * 2.0 + r * 10000.0) * 0.5 + 0.5;
       
-      // Делаем мягкое свечение (чем ближе к центру, тем ярче)
+      // Два уровня света: широкое мягкое свечение и резкое яркое ядро
       float glow = smoothstep(0.3, 0.0, dist);
+      float core = smoothstep(0.05, 0.0, dist);
       
-      // Даем звездам легкий случайный оттенок
-      vec3 starColor = vec3(0.5 + 0.5 * random(ipos + 1.0), 0.8, 1.0);
+      // Генерируем сочный случайный цвет: розовый, голубой или желтый
+      float colorRand = random(ipos + 5.0);
+      vec3 starColor;
+      if (colorRand < 0.33) {
+        starColor = vec3(1.0, 0.2, 0.5); // Неоново-розовый
+      } else if (colorRand < 0.66) {
+        starColor = vec3(0.2, 0.9, 1.0); // Неоново-голубой
+      } else {
+        starColor = vec3(1.0, 0.9, 0.2); // Ярко-желтый
+      }
       
-      // Добавляем свечение звезд к фону
-      color += starColor * glow * twinkle * 1.5; 
+      // Мощно усиливаем цвет (умножаем на 3.0) и добавляем белое ядро (на 2.0)
+      color += (starColor * glow * 3.0 + vec3(core) * 2.0) * twinkle; 
     }
   }
   
