@@ -48,16 +48,18 @@ function setup() {
   createCanvas(windowWidth, windowHeight, WEBGL);
   noStroke(); 
   tex = generateTexture(); 
-  
-  // Создаем и компилируем наш шейдер
   starShader = createShader(vertCode, fragCode);
+  
+  // Явно создаем и замораживаем геометрию нашей планеты один раз
+  planetModel = buildGeometry(function() {
+    sphere(200);
+  });
 }
 
 function draw() {
   background(15, 18, 25); 
   
-  // --- СБРОС МАТЕРИАЛОВ (Моем кисточку) ---
-  // Явно отключаем текстуру, оставшуюся с предыдущего кадра
+  // --- СБРОС МАТЕРИАЛОВ ---
   fill(255); 
   
   // --- Рисуем фон космоса с шейдером ---
@@ -68,13 +70,12 @@ function draw() {
   plane(4000, 4000); 
   pop();
   
-  // Обязательно выключаем шейдер, чтобы он не сломал планету
   resetShader(); 
   
   // --- Рисуем обводку ---
   push();
   translate(0, 0, -5); 
-  fill(35, 40, 38); // Здесь кисточка макается в темно-серый цвет
+  fill(35, 40, 38); 
   noStroke(); 
   circle(0, 0, 430); 
   pop(); 
@@ -87,10 +88,12 @@ function draw() {
   rotateY(frameCount * 0.005); 
   rotateX(frameCount * 0.002);
   
-  // --- Накладываем текстуру ТОЛЬКО на сферу ---
+  // --- Накладываем текстуру и рисуем готовую модель ---
   noStroke();
-  texture(tex); // Снова берем текстуру только перед самой сферой
-  sphere(200);
+  texture(tex); 
+  
+  // Используем заранее созданную модель вместо генерации новой сферы
+  model(planetModel); 
 }
 
 function generateTexture() {
