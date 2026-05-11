@@ -32,32 +32,37 @@ float random(vec2 st) {
 }
 
 // Новая функция для отрисовки отдельного слоя звезд
-vec3 drawStars(vec2 uv, float angle, float scale, float parallax, float threshold) {
+vec3 drawStars(vec2 uv, float angle, float scale, float wraps, float threshold) {
   vec2 st = uv;
-  // Сдвиг параллакса (радиус полета камеры) для этого конкретного слоя
-  st.x += sin(angle) * parallax;
-  st.y += cos(angle) * parallax;
+  
+  // Линейный сдвиг: вычитаем прогресс, чтобы полет был слева направо.
+  // Умножаем на wraps (целое число), чтобы сдвинуть ровно на N "экранов" за цикл.
+  st.x -= u_progress * wraps; 
   
   vec2 grid = st * scale; 
   vec2 ipos = floor(grid);
   vec2 fpos = fract(grid);
   
-  // Добавляем scale к ipos, чтобы узоры разных слоев не совпадали
-  float r = random(ipos + scale);
+  // МАГИЯ ИДЕАЛЬНОГО ЛУПА ПО ПРЯМОЙ: 
+  // Заворачиваем координаты в кольцо. Паттерн звезд будет повторяться.
+  vec2 randomPos = vec2(mod(ipos.x, scale), mod(ipos.y, scale));
+  
+  float r = random(randomPos + scale);
   
   vec3 color = vec3(0.0);
   
   if (r > threshold) { 
     float dist = length(fpos - vec2(0.5));
     if (dist < 0.3) {
-      float phase = random(ipos * 17.23) * 6.2831;
-      float speed = floor(1.0 + random(ipos * 93.71) * 5.0);
+      // Используем randomPos вместо ipos, чтобы фазы мерцания тоже идеально зациклились
+      float phase = random(randomPos * 17.23) * 6.2831;
+      float speed = floor(1.0 + random(randomPos * 93.71) * 5.0);
       float twinkle = sin(angle * speed + phase) * 0.5 + 0.5; 
       
       float glow = smoothstep(0.3, 0.0, dist);
       float core = smoothstep(0.05, 0.0, dist);
       
-      float colorRand = random(ipos + 5.0);
+      float colorRand = random(randomPos + 5.0);
       vec3 starColor;
       if (colorRand < 0.33) {
         starColor = vec3(1.0, 0.2, 0.5); 
@@ -76,10 +81,8 @@ vec3 drawStars(vec2 uv, float angle, float scale, float parallax, float threshol
 void main() {
   float angle = u_progress * 6.2831853; 
   
-  // Самый дальний фон (цветная туманность), движется очень-очень медленно
+  // Туманность теперь никуда не плывет линейно, она просто плавно переливается на месте
   vec2 nebSt = vTexCoord;
-  nebSt.x += sin(angle) * 0.01; 
-  nebSt.y += cos(angle) * 0.01;
   
   float wave1 = sin(nebSt.x * 10.0 + angle * 1.0) * 0.5 + 0.5;
   float wave2 = sin(nebSt.y * 8.0 - angle * 2.0) * 0.5 + 0.5;
@@ -88,14 +91,9 @@ void main() {
   vec3 finalColor = vec3(0.1 + wave1 * 0.3, 0.1 + wave2 * 0.4, 0.3 + wave3 * 0.4);
   
   // --- Накладываем 3 слоя звезд ---
-  // 1. Дальний слой: масштаб 200 (очень мелкие), параллакс 0.02 (медленные), порог 0.99
-  finalColor += drawStars(vTexCoord, angle, 200.0, 0.02, 0.99);
-  
-  // 2. Средний слой: масштаб 120, параллакс 0.05
-  finalColor += drawStars(vTexCoord, angle, 120.0, 0.05, 0.98);
-  
-  // 3. Ближний слой: масштаб 70 (крупные), параллакс 0.1 (самые быстрые), порог 0.95 (их мало)
-  finalColor += drawStars(vTexCoord, angle, 70.0, 0.1, 0.95);
+  // Чтобы луп был бесшовным, wraps ДОЛЖНЫ быть целыми числами!
+  finalColor += drawStars(vTexCoord, angle, 200.0, 0.0, 0.998); // Дальний (медленный, 1 оборот)
+  finalColor += drawStars(vTexCoord, angle, 120.0, 1.0, 0.998); // Средний (2 оборота)
   
   gl_FragColor = vec4(finalColor, 1.0);
 }
