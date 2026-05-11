@@ -5,7 +5,13 @@ let starShader;
 let planetModel;
 let ringTexture; 
 let ringModel;   
-const totalFrames = 1920; // Общее количество кадров для гифки (2 секунды при 60 fps)
+const totalFrames = 1920; 
+
+// --- НОВЫЕ ПЕРЕМЕННЫЕ ДЛЯ ЗАПИСИ WEBM ---
+let recorder;
+let chunks = [];
+let isRecording = false;
+let recordFrameCount = 0;
 
 const vertCode = `
 precision highp float;
@@ -92,15 +98,19 @@ void main() {
   
   // --- Накладываем 3 слоя звезд ---
   // Чтобы луп был бесшовным, wraps ДОЛЖНЫ быть целыми числами!
-  finalColor += drawStars(vTexCoord, angle, 120.0, 0.0, 0.996); // Дальний (медленный, 1 оборот)
-  finalColor += drawStars(vTexCoord, angle, 80.0, 1.0, 0.996); // Средний (2 оборота)
+  finalColor += drawStars(vTexCoord, angle, 120.0, 0.0, 0.97); // Дальний (медленный, 1 оборот)
+  finalColor += drawStars(vTexCoord, angle, 80.0, 1.0, 0.985); // Средний (2 оборота)
   
   gl_FragColor = vec4(finalColor, 1.0);
 }
 `;
 
 function setup() {
-  createCanvas(windowWidth, windowHeight, WEBGL);
+  // Компактный размер 400x400
+  createCanvas(400, 400, WEBGL); 
+  // Жестко фиксируем плотность пикселей, чтобы видео было ровно 400x400
+  pixelDensity(1); 
+  
   noStroke(); 
   tex = generateTexture(); 
   starShader = createShader(vertCode, fragCode);
@@ -115,32 +125,25 @@ function setup() {
   
   // Явно создаем геометрию колец в виде плоского диска с отверстием
   ringModel = buildGeometry(function() {
-    let detail = 80; // Количество сегментов (плавность круга)
-    let innerRadius = 240; // Отступ от самой планеты (сфера у нас 200)
-    let outerRadius = 400; // Внешняя граница колец
+    let detail = 80; 
+    let innerRadius = 240; 
+    let outerRadius = 400; 
     
     noStroke();
-    texture(ringTexture); // Накладываем сгенерированную текстуру полос
+    texture(ringTexture); 
     
-    // Начинаем рисовать ленту из четырехугольников
     beginShape(QUAD_STRIP);
     for (let i = 0; i <= detail; i++) {
-      // Вычисляем угол для текущего сегмента
       let angle = map(i, 0, detail, 0, TWO_PI);
       
-      // Координаты X и Z для внутренней и внешней точки
       let xInner = cos(angle) * innerRadius;
       let zInner = sin(angle) * innerRadius;
       let xOuter = cos(angle) * outerRadius;
       let zOuter = sin(angle) * outerRadius;
       
-      // Текстурная координата U (от 0 до ширины картинки)
       let u = map(i, 0, detail, 0, ringTexture.width); 
       
-      // Добавляем внутреннюю точку (Y = 0, так как диск плоский; V = 0)
       vertex(xInner, 0, zInner, u, 0);
-      
-      // Добавляем внешнюю точку (V = высота картинки)
       vertex(xOuter, 0, zOuter, u, ringTexture.height);
     }
     endShape();
@@ -205,6 +208,16 @@ function draw() {
   texture(ringTexture); 
   model(ringModel); 
   pop();
+
+  // --- ЛОГИКА ЗАПИСИ ---
+  if (isRecording) {
+    recordFrameCount++;
+    // Когда записали нужное количество кадров — останавливаем рекордер
+    if (recordFrameCount >= totalFrames) {
+      recorder.stop();
+      isRecording = false;
+    }
+  }
 }
 
 function generateTexture() {
@@ -333,4 +346,61 @@ function generateRingTexture() {
   
   pg.updatePixels(); 
   return pg; 
+}
+
+
+// --- ФУНКЦИИ ДЛЯ ЭКСПОРТА WEBM ---
+
+function keyPressed() {
+  // Нажимаем клавишу 'R' (в любой раскладке) для старта
+  if (key === 'r' || key === 'R' || key === 'к' || key === 'К') {
+    if (!isRecording) {
+      startRecording();
+    }
+  }
+}
+
+function startRecording() {
+  chunks = [];
+  
+  // Берем HTML-элемент canvas и захватываем его видеопоток при 60 FPS
+  let canvasElement = document.querySelector('canvas');
+  let stream = canvasElement.captureStream(60); 
+  
+  // Настраиваем рекордер на формат WebM
+  recorder = new MediaRecorder(stream, { mimeType: 'video/webm' });
+  
+  // Собираем куски видеоданных
+  recorder.ondataavailable = e => {
+    if (e.data.size) {
+      chunks.push(e.data);
+    }
+  };
+  
+  // Когда запись остановится, вызываем функцию сохранения
+  recorder.onstop = exportVideo;
+  
+  recorder.start();
+  isRecording = true;
+  recordFrameCount = 0;
+  
+  console.log("🔴 Запись WebM пошла! Жди 32 секунды...");
+}
+
+function exportVideo() {
+  // Склеиваем куски в один видеофайл
+  let blob = new Blob(chunks, { type: 'video/webm' });
+  let url = URL.createObjectURL(blob);
+  
+  // Создаем невидимую ссылку и кликаем по ней для скачивания
+  let a = document.createElement('a');
+  document.body.appendChild(a);
+  a.style = 'display: none';
+  a.href = url;
+  a.download = 'space_loop.webm'; // Имя файла
+  a.click();
+  
+  // Очищаем память
+  window.URL.revokeObjectURL(url);
+  console.log("✅ Видео успешно сохранено!");
 }
