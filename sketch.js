@@ -3,8 +3,9 @@
 let tex;
 let starShader;
 let planetModel;
-let ringTexture; // Новая текстура для колец
-let ringModel;   // Новая модель для геометрии колец
+let ringTexture; 
+let ringModel;   
+const totalFrames = 120; // Общее количество кадров для гифки (2 секунды при 60 fps)
 
 const vertCode = `
 precision highp float;
@@ -131,6 +132,9 @@ function setup() {
 }
 
 function draw() {
+  // Вычисляем прогресс от 0.0 до 1.0 для создания идеального цикла
+  let progress = (frameCount % totalFrames) / totalFrames;
+
   background(15, 18, 25); 
   
   // --- СБРОС МАТЕРИАЛОВ ---
@@ -148,7 +152,6 @@ function draw() {
   
   // --- ОТДАЛЯЕМ КАМЕРУ ---
   // Сдвигаем всю сцену (планету, обводку и кольца) назад по оси Z.
-  // Меняй значение -300, чтобы отдалить или приблизить планету.
   translate(0, 0, -600);
   
   // --- Рисуем обводку ---
