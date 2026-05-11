@@ -24,70 +24,80 @@ void main() {
 const fragCode = `
 precision highp float;
 varying vec2 vTexCoord;
-uniform float u_progress; // Заменили u_time на u_progress
+uniform float u_progress;
 
 // Функция для генерации случайных чисел
 float random(vec2 st) {
   return fract(sin(dot(st.xy, vec2(12.9898, 78.233))) * 43758.5453);
 }
 
-void main() {
-  vec2 st = vTexCoord;
+// Новая функция для отрисовки отдельного слоя звезд
+vec3 drawStars(vec2 uv, float angle, float scale, float parallax, float threshold) {
+  vec2 st = uv;
+  // Сдвиг параллакса (радиус полета камеры) для этого конкретного слоя
+  st.x += sin(angle) * parallax;
+  st.y += cos(angle) * parallax;
   
-  // Угол от 0 до TWO_PI (полный круг) для идеального лупа
-  float angle = u_progress * 6.2831853; 
-  
-  // Вместо бесконечного полета делаем плавное круговое движение камеры
-  st.x += sin(angle) * 0.05; 
-  st.y += cos(angle) * 0.05;
-  
-  // Волны туманности. Множители angle должны быть ЦЕЛЫМИ числами (1.0, 2.0), чтобы цикл сошелся
-  float wave1 = sin(st.x * 10.0 + angle * 1.0) * 0.5 + 0.5;
-  float wave2 = sin(st.y * 8.0 - angle * 2.0) * 0.5 + 0.5;
-  float wave3 = sin((st.x + st.y) * 5.0 + angle * 1.0) * 0.5 + 0.5;
-  
-  vec3 color = vec3(0.1 + wave1 * 0.3, 0.1 + wave2 * 0.4, 0.3 + wave3 * 0.4);
-  
-  // Сетка для звезд 
-  vec2 grid = st * 120.0; 
+  vec2 grid = st * scale; 
   vec2 ipos = floor(grid);
   vec2 fpos = fract(grid);
   
-  float r = random(ipos);
+  // Добавляем scale к ipos, чтобы узоры разных слоев не совпадали
+  float r = random(ipos + scale);
   
-  // Рисуем звезды
-  if (r > 0.98) { 
+  vec3 color = vec3(0.0);
+  
+  if (r > threshold) { 
     float dist = length(fpos - vec2(0.5));
     if (dist < 0.3) {
       float phase = random(ipos * 17.23) * 6.2831;
-      
-      // Скорость мерцания ДОЛЖНА быть целым числом для идеального лупа
       float speed = floor(1.0 + random(ipos * 93.71) * 5.0);
-
-      // Мерцание зациклено через angle
       float twinkle = sin(angle * speed + phase) * 0.5 + 0.5; 
       
-      // Два уровня света: широкое мягкое свечение и резкое яркое ядро
       float glow = smoothstep(0.3, 0.0, dist);
       float core = smoothstep(0.05, 0.0, dist);
       
-      // Генерируем сочный случайный цвет: розовый, голубой или желтый
       float colorRand = random(ipos + 5.0);
       vec3 starColor;
       if (colorRand < 0.33) {
-        starColor = vec3(1.0, 0.2, 0.5); // Неоново-розовый
+        starColor = vec3(1.0, 0.2, 0.5); 
       } else if (colorRand < 0.66) {
-        starColor = vec3(0.2, 0.9, 1.0); // Неоново-голубой
+        starColor = vec3(0.2, 0.9, 1.0); 
       } else {
-        starColor = vec3(1.0, 0.9, 0.2); // Ярко-желтый
+        starColor = vec3(1.0, 0.9, 0.2); 
       }
       
-      // Мощно усиливаем цвет (умножаем на 3.0) и добавляем белое ядро (на 2.0)
-      color += (starColor * glow * 3.0 + vec3(core) * 2.0) * twinkle; 
+      color = (starColor * glow * 3.0 + vec3(core) * 2.0) * twinkle; 
     }
   }
+  return color;
+}
+
+void main() {
+  float angle = u_progress * 6.2831853; 
   
-  gl_FragColor = vec4(color, 1.0);
+  // Самый дальний фон (цветная туманность), движется очень-очень медленно
+  vec2 nebSt = vTexCoord;
+  nebSt.x += sin(angle) * 0.01; 
+  nebSt.y += cos(angle) * 0.01;
+  
+  float wave1 = sin(nebSt.x * 10.0 + angle * 1.0) * 0.5 + 0.5;
+  float wave2 = sin(nebSt.y * 8.0 - angle * 2.0) * 0.5 + 0.5;
+  float wave3 = sin((nebSt.x + nebSt.y) * 5.0 + angle * 1.0) * 0.5 + 0.5;
+  
+  vec3 finalColor = vec3(0.1 + wave1 * 0.3, 0.1 + wave2 * 0.4, 0.3 + wave3 * 0.4);
+  
+  // --- Накладываем 3 слоя звезд ---
+  // 1. Дальний слой: масштаб 200 (очень мелкие), параллакс 0.02 (медленные), порог 0.99
+  finalColor += drawStars(vTexCoord, angle, 200.0, 0.02, 0.99);
+  
+  // 2. Средний слой: масштаб 120, параллакс 0.05
+  finalColor += drawStars(vTexCoord, angle, 120.0, 0.05, 0.98);
+  
+  // 3. Ближний слой: масштаб 70 (крупные), параллакс 0.1 (самые быстрые), порог 0.95 (их мало)
+  finalColor += drawStars(vTexCoord, angle, 70.0, 0.1, 0.95);
+  
+  gl_FragColor = vec4(finalColor, 1.0);
 }
 `;
 
