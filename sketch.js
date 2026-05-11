@@ -5,7 +5,7 @@ let starShader;
 let planetModel;
 let ringTexture; 
 let ringModel;   
-const totalFrames = 120; // Общее количество кадров для гифки (2 секунды при 60 fps)
+const totalFrames = 1920; // Общее количество кадров для гифки (2 секунды при 60 fps)
 
 const vertCode = `
 precision highp float;
@@ -144,14 +144,14 @@ function draw() {
   push();
   translate(0, 0, -1000);
   shader(starShader); 
-  starShader.setUniform('u_time', millis() / 1000.0);
+  // Пока оставляем время как есть, шейдером займемся на следующем шаге
+  starShader.setUniform('u_time', millis() / 1000.0); 
   plane(4000, 4000); 
   pop();
   
   resetShader(); 
   
   // --- ОТДАЛЯЕМ КАМЕРУ ---
-  // Сдвигаем всю сцену (планету, обводку и кольца) назад по оси Z.
   translate(0, 0, -600);
   
   // --- Рисуем обводку ---
@@ -168,8 +168,10 @@ function draw() {
   
   // --- Отрисовка планеты ---
   push();
-  rotateY(frameCount * 0.005); 
-  rotateX(frameCount * 0.002);
+  // Делаем ровно 1 полный оборот по оси Y за цикл
+  rotateY(progress * TWO_PI); 
+  // Делаем плавное покачивание по оси X (идеально зацикленное)
+  rotateX(sin(progress * TWO_PI) * 0.2); 
   
   noStroke();
   texture(tex); 
@@ -178,12 +180,12 @@ function draw() {
 
   // --- Отрисовка колец ---
   push();
-  // 1. Базовое вращение всей системы (синхронно с планетой)
-  rotateY(frameCount * 0.005); 
+  // 1. Базовое вращение всей системы (синхронно с планетой, 1 оборот)
+  rotateY(progress * TWO_PI); 
   // 2. Наклоняем плоскость колец
   rotateX(radians(70)); 
-  // 3. Вращаем сами кольца вокруг своей оси
-  rotateY(frameCount * 0.001); 
+  // 3. Вращаем сами кольца вокруг своей оси (пыль делает 2 оборота за цикл)
+  rotateY(progress * TWO_PI * 2); 
   
   noStroke();
   texture(ringTexture); 
