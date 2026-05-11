@@ -92,8 +92,8 @@ void main() {
   
   // --- Накладываем 3 слоя звезд ---
   // Чтобы луп был бесшовным, wraps ДОЛЖНЫ быть целыми числами!
-  finalColor += drawStars(vTexCoord, angle, 200.0, 0.0, 0.998); // Дальний (медленный, 1 оборот)
-  finalColor += drawStars(vTexCoord, angle, 120.0, 1.0, 0.998); // Средний (2 оборота)
+  finalColor += drawStars(vTexCoord, angle, 120.0, 0.0, 0.996); // Дальний (медленный, 1 оборот)
+  finalColor += drawStars(vTexCoord, angle, 80.0, 1.0, 0.996); // Средний (2 оборота)
   
   gl_FragColor = vec4(finalColor, 1.0);
 }
