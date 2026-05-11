@@ -24,7 +24,7 @@ void main() {
 const fragCode = `
 precision highp float;
 varying vec2 vTexCoord;
-uniform float u_time;
+uniform float u_progress; // Заменили u_time на u_progress
 
 // Функция для генерации случайных чисел
 float random(vec2 st) {
@@ -33,13 +33,18 @@ float random(vec2 st) {
 
 void main() {
   vec2 st = vTexCoord;
-  // Делаем полет чуть быстрее
-  st.x += u_time * 0.0015; 
   
-  // Создаем переливающиеся цветовые волны (эффект туманности)
-  float wave1 = sin(st.x * 10.0 + u_time) * 0.5 + 0.5;
-  float wave2 = sin(st.y * 8.0 - u_time * 0.8) * 0.5 + 0.5;
-  float wave3 = sin((st.x + st.y) * 5.0 + u_time * 1.2) * 0.5 + 0.5;
+  // Угол от 0 до TWO_PI (полный круг) для идеального лупа
+  float angle = u_progress * 6.2831853; 
+  
+  // Вместо бесконечного полета делаем плавное круговое движение камеры
+  st.x += sin(angle) * 0.05; 
+  st.y += cos(angle) * 0.05;
+  
+  // Волны туманности. Множители angle должны быть ЦЕЛЫМИ числами (1.0, 2.0), чтобы цикл сошелся
+  float wave1 = sin(st.x * 10.0 + angle * 1.0) * 0.5 + 0.5;
+  float wave2 = sin(st.y * 8.0 - angle * 2.0) * 0.5 + 0.5;
+  float wave3 = sin((st.x + st.y) * 5.0 + angle * 1.0) * 0.5 + 0.5;
   
   vec3 color = vec3(0.1 + wave1 * 0.3, 0.1 + wave2 * 0.4, 0.3 + wave3 * 0.4);
   
@@ -55,9 +60,12 @@ void main() {
     float dist = length(fpos - vec2(0.5));
     if (dist < 0.3) {
       float phase = random(ipos * 17.23) * 6.2831;
-      float speed = 1.0 + random(ipos * 93.71) * 2.0;
+      
+      // Скорость мерцания ДОЛЖНА быть целым числом для идеального лупа
+      float speed = floor(1.0 + random(ipos * 93.71) * 5.0);
 
-      float twinkle = sin(u_time * speed + phase) * 0.5 + 0.5; 
+      // Мерцание зациклено через angle
+      float twinkle = sin(angle * speed + phase) * 0.5 + 0.5; 
       
       // Два уровня света: широкое мягкое свечение и резкое яркое ядро
       float glow = smoothstep(0.3, 0.0, dist);
@@ -144,8 +152,8 @@ function draw() {
   push();
   translate(0, 0, -1000);
   shader(starShader); 
-  // Пока оставляем время как есть, шейдером займемся на следующем шаге
-  starShader.setUniform('u_time', millis() / 1000.0); 
+  // Передаем наш прогресс вместо бесконечного времени
+  starShader.setUniform('u_progress', progress); 
   plane(4000, 4000); 
   pop();
   
@@ -168,9 +176,7 @@ function draw() {
   
   // --- Отрисовка планеты ---
   push();
-  // Делаем ровно 1 полный оборот по оси Y за цикл
   rotateY(progress * TWO_PI); 
-  // Делаем плавное покачивание по оси X (идеально зацикленное)
   rotateX(sin(progress * TWO_PI) * 0.2); 
   
   noStroke();
@@ -180,11 +186,11 @@ function draw() {
 
   // --- Отрисовка колец ---
   push();
-  // 1. Базовое вращение всей системы (синхронно с планетой, 1 оборот)
+  // 1. Базовое вращение всей системы (синхронно с планетой)
   rotateY(progress * TWO_PI); 
   // 2. Наклоняем плоскость колец
   rotateX(radians(70)); 
-  // 3. Вращаем сами кольца вокруг своей оси (пыль делает 2 оборота за цикл)
+  // 3. Вращаем сами кольца вокруг своей оси
   rotateY(progress * TWO_PI * 2); 
   
   noStroke();
